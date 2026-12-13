@@ -28,6 +28,7 @@ AI_TOOLS=(
   "codegraph"
   "pi"
   "oh-my-pi"
+  "free-pi-cli"
   "droid-factory"
   "antigravity-cli"
   "gentle-ai"
@@ -69,6 +70,7 @@ source "$(dirname "$BASH_SOURCE")/engram/install.sh"
 source "$(dirname "$BASH_SOURCE")/codegraph/install.sh"
 source "$(dirname "$BASH_SOURCE")/pi/install.sh"
 source "$(dirname "$BASH_SOURCE")/oh-my-pi/install.sh"
+source "$(dirname "$BASH_SOURCE")/free-pi-cli/install.sh"
 source "$(dirname "$BASH_SOURCE")/droid-factory/install.sh"
 source "$(dirname "$BASH_SOURCE")/antigravity-cli/install.sh"
 source "$(dirname "$BASH_SOURCE")/gentle-ai/install.sh"
@@ -182,6 +184,10 @@ install_all_ai_tools() {
       ;;
     oh-my-pi)
       loading "Installing Oh-My-Pi" install_oh_my_pi
+      case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+      ;;
+    free-pi-cli)
+      loading "Installing Free Pi CLI" install_free_pi_cli
       case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
       ;;
     droid-factory)
@@ -352,6 +358,10 @@ uninstall_all_ai_tools() {
       uninstall_oh_my_pi
       case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
       ;;
+    free-pi-cli)
+      uninstall_free_pi_cli
+      case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+      ;;
     droid-factory)
       uninstall_droid_factory
       case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
@@ -493,6 +503,9 @@ update_all_ai_tools() {
       ;;
     oh-my-pi)
       update_oh_my_pi
+      ;;
+    free-pi-cli)
+      update_free_pi_cli
       ;;
     droid-factory)
       update_droid_factory
@@ -643,6 +656,10 @@ reinstall_all_ai_tools() {
       ;;
     oh-my-pi)
       reinstall_oh_my_pi
+      case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
+      ;;
+    free-pi-cli)
+      reinstall_free_pi_cli
       case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
       ;;
     droid-factory)

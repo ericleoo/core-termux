@@ -136,6 +136,7 @@ core install ai --opencode --ollama  # Install only OpenCode and Ollama
 | **Antigravity CLI** | `--antigravity-cli` | Lightweight, terminal-first surface for Antigravity agents |
 | **MiniMax CLI** | `--minimax-cli` | Generate text, images, video, speech, and music from the terminal |
 | **Oh-My-Pi** | `--oh-my-pi` | Autonomous coding agent that learns your codebase and writes production-ready code |
+| **Free Pi CLI** | `--free-pi-cli` | Free AI coding agent for your terminal (Freepi) — a plain `npm i -g free-pi-cli` installs but its `#!/usr/bin/env node` bin cannot run on Termux, so core installs it locally with a Termux wrapper; sign-in credential save is also patched for Termux's hard-link denial |
 | **Gentle AI** | `--gentle-ai` | Ecosystem, Frameworks, Workflows for AI coding agents |
 | **Gentleman Guardian Angel** | `--gga` | Provider-agnostic AI code review for every commit |
 | **Hermes Agent** | `--hermes-agent` | The self-improving AI agent built by Nous Research |

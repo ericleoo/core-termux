@@ -215,6 +215,10 @@ _install_specific_tools() {
         install_oh_my_pi
         case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
         ;;
+      free-pi-cli)
+        install_free_pi_cli
+        case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+        ;;
       antigravity-cli)
         install_antigravity_cli
         case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
