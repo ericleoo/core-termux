@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/DevCoreXOfficial/core-termux">
-    <img src="https://img.shields.io/badge/version-4.27.2-0078D4?style=for-the-badge&logo=appveyor" alt="Version">
+    <img src="https://img.shields.io/badge/version-4.28.0-0078D4?style=for-the-badge&logo=appveyor" alt="Version">
   </a>
   <a href="https://github.com/DevCoreXOfficial/core-termux/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-0078D4?style=for-the-badge&logo=bookstack" alt="License">
@@ -122,8 +122,8 @@ core install ai --opencode --ollama  # Install only OpenCode and Ollama
 | **OpenClaw** | `--openclaw` | Personal AI Assistant |
 | **Ollama** | `--ollama` | Run open-source LLMs locally on Termux |
 | **Codex CLI** | `--codex` | Coding agent from OpenAI that runs locally on your computer |
-| **OpenCode** | `--opencode` | Open-source agent that helps you write code in your terminal |
-| **OpenCode2** | `--opencode2` | Preview channel of OpenCode (`@opencode-ai/cli@next`, binary `opencode2`) |
+| **OpenCode** | `--opencode` | Open-source agent that helps you write code in your terminal — installs upstream v2 (official musl binary, patched PT_INTERP + bundled musl loader/libs; no glibc/proot needed) |
+| **OpenCode2** | `--opencode2` | Deprecated alias: same OpenCode v2 binary as `--opencode`, exposed as `opencode2` (upstream `@opencode/cli` ships both bin names) |
 | **Qoder** | `--qoder` | A terminal-native AI coding partner—and an agent engine you can build on |
 | **KiloCode CLI** | `--kilocode-cli` | The open source coding agent for building with AI in VS Code, JetBrains, or the CLI |
 | **Cactus Needle** | `--cactus-needle` | 26M function-call model for tool-call generation — inference and finetuning from the terminal |
@@ -168,7 +168,7 @@ core --version
 
 **Output:**
 ```
-4.27.2
+4.28.0
 ```
 
 ---
@@ -1058,7 +1058,9 @@ core-termux/
 │   │   │   │   └── README.md
 │   │   │   ├── opencode/
 │   │   │   │   ├── install.sh
-│   │   │   │   ├── bin/opencode
+│   │   │   │   ├── bin/opencode.wrapper
+│   │   │   │   ├── prebuilt/ld-musl-aarch64-termux.so
+│   │   │   │   ├── config/ (opencode.json, cli.json)
 │   │   │   │   └── README.md
 │   │   │   ├── qoder/
 │   │   │   │   ├── install.sh

@@ -1,36 +1,36 @@
 # OpenCode2
 
-Next-generation OpenCode — preview channel (`@opencode-ai/cli@next`).
+Deprecated alias for OpenCode v2 — same binary, `opencode2` command name.
 
-**Package:** @opencode-ai/cli@next  
+**Package:** opencode (upstream v2, `@opencode/cli`)  
 **Author:** DevCoreX  
 **Repository:** https://github.com/DevCoreXOfficial/core-termux  
 **Official:** https://opencode.ai  
-**Type:** AI coding agent (bun global package)  
+**Type:** AI coding agent (official musl binary + Termux patches)  
 **License:** MIT
 **Binary:** `opencode2`
 
-## Description
+## History
 
-OpenCode2 is the preview / next channel of [OpenCode](https://opencode.ai) (`opencode`). It tracks the `@next` dist-tag of `@opencode-ai/cli` so you can run the upcoming version side-by-side with the stable `opencode` binary (which is installed from GitHub releases). Useful for testing new features before they hit stable.
+This module originally tracked the `@opencode-ai/cli@next` preview channel (glibc binary, `opencode2` bin) alongside the stable v1 `opencode`. Both are obsolete now:
 
-Normally installable via:
+- Upstream stable **is** v2 — and `@opencode/cli` ships `opencode` and `opencode2` as two bin names for the *same* binary.
+- The `@opencode-ai/cli@next` dist-tag no longer carries a usable v2 preview, and its glibc binary's background-service bootstrap breaks on Termux anyway.
 
-```bash
-bun add -g @opencode-ai/cli@next  # provides `opencode2`
-```
+## Current behavior
 
-Core-Termux wraps that with dependency handling and `core` lifecycle commands.
+`--opencode2` installs the exact same patched OpenCode v2 binary as `--opencode` (official musl build, PT_INTERP patch, bundled loader/libs — see `../opencode/README.md`), exposed as `opencode2`. The two commands share one vendor binary in `~/.local/share/core-termux-data/opencode/vendor/`:
 
-## Dependencies
+- Uninstalling one command only removes its wrapper while the other remains.
+- Updating (`core update ai --opencode2`) updates the shared binary and regenerates existing wrappers.
+- A legacy npm `@opencode-ai/cli` install from the old installer is removed on uninstall.
 
-- bun (installed automatically via `_ensure_bun`)
-- git, ripgrep
+Kept so existing `--opencode2` flags, scripts, and `core voice opencode2` keep working. New users should prefer `--opencode`.
 
 ## Install
 
 ```bash
-core install ai --opencode2
+core install ai --opencode2   # same v2 binary as --opencode, command: opencode2
 ```
 
 ## Uninstall
@@ -45,41 +45,4 @@ core uninstall ai --opencode2
 core update ai --opencode2
 ```
 
-Checks `opencode2 --version` against the `@next` dist-tag on the npm registry.
-
-## Notes
-
-- Installed globally via `bun add -g @opencode-ai/cli@next` (falls back to `npm install -g` if bun is unavailable).
-- Binary name is `opencode2` — does not conflict with stable `opencode`.
-- Shares config locations with `opencode` (`~/.config/opencode`, `~/.local/share/opencode`); uninstall will prompt before removing them.
-
-## Termux / Android technical notes
-
-The shipped binary is a glibc-linked Bun-compiled ELF. On Termux it cannot
-execute directly (ELF interpreter `/lib/ld-linux-aarch64.so.1` does not
-exist), so core-termux launches it via the termux-glibc loader
-(`$PREFIX/glibc/lib/ld-linux-aarch64.so.1 --library-path …`). That breaks
-opencode2's background-service bootstrap, which re-executes its own CLI
-entry (`… serve --service`) and resolves that entry to loader-internal
-paths (`/proc/self/exe` = the loader file; `/$bunfs/root/opencode2` = the
-compiled binary's virtual module path). The child then dies with
-exit 127 / `Module not found`.
-
-The install therefore applies three coordinated fixes (all handled
-automatically by `install.sh` / the generated `$PREFIX/bin/opencode2`):
-
-1. **Byte patch (same-length, in place)** — the bundled JS resolver inside
-   the binary is changed from `process.execPath` to `process.argv[0]`
-   (identical byte length, so Bun's embedded module table stays intact).
-   The wrapper re-applies it after every update (stamp file in
-   `~/.cache/opencode2/`).
-2. **`--argv0` launch** — the loader starts the app with `argv[0]` pointing
-   at the wrapper script, so any self re-exec re-enters the wrapper and gets
-   routed through the loader correctly.
-3. **`bun` shim** (`~/.cache/opencode2/shim/`, prepended to PATH inside the
-   wrapper) — catches the internal `bun /$bunfs/root/opencode2 serve
-   --service` spawn, strips the virtual path, and routes the CLI verb into
-   the wrapper. Any other `bun` invocation is forwarded untouched.
-
-Never `patchelf` these binaries: moving the ELF interpreter string shifts
-sections and corrupts Bun's embedded module table (instant segfault).
+Checks `opencode2 --version` against the latest upstream GitHub release.
