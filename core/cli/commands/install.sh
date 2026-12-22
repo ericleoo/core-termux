@@ -287,6 +287,14 @@ _install_specific_tools() {
         install_walkie
         case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
         ;;
+      deepai-code)
+        install_deepai_code
+        case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+        ;;
+      dsh)
+        install_dsh
+        case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;

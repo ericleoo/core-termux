@@ -161,6 +161,8 @@ _list_ai() {
   table_row "Hugging Face CLI" "--hugging-face" "hf" "$(_check_cmd "hf")"
   table_row "Goose" "--goose" "goose" "$(_check_cmd "goose")"
   table_row "Walkie" "--walkie" "walkie" "$(_check_cmd "walkie")"
+  table_row "DeepAI Code" "--deepai-code" "deepai-code" "$(_check_cmd "deepai-code")"
+  table_row "DSH" "--dsh" "dsh" "$(_check_cmd "dsh")"
   table_end
 
   echo

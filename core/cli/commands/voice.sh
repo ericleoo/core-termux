@@ -17,6 +17,7 @@ voice_help() {
 	printf "    ${D_CYAN}%-16s${D_NC} %s\n" "opencode2" "opencode2 run \"prompt\""
 	printf "    ${D_CYAN}%-16s${D_NC} %s\n" "claude-code" "claude -p \"prompt\""
 	printf "    ${D_CYAN}%-16s${D_NC} %s\n" "codex" "codex \"prompt\""
+	printf "    ${D_CYAN}%-16s${D_NC} %s\n" "deepai-code" "deepai-code chat -p \"prompt\""
 	printf "    ${D_CYAN}%-16s${D_NC} %s\n" "gemini-cli" "gemini -p \"prompt\""
 	printf "    ${D_CYAN}%-16s${D_NC} %s\n" "hermes-agent" "hermes chat -q \"prompt\""
 	printf "    ${D_CYAN}%-16s${D_NC} %s\n" "kilocode-cli" "kilo run \"prompt\""
@@ -139,6 +140,9 @@ voice_main() {
 	codex)
 		codex "$prompt"
 		;;
+	deepai-code)
+		deepai-code chat -p "$prompt"
+		;;
 	gemini-cli)
 		gemini -p "$prompt"
 		;;
@@ -174,7 +178,7 @@ voice_main() {
 		echo
 		log_info "Supported agents:"
 		echo "  opencode, opencode2, qoder, claude-code, codex, gemini-cli, hermes-agent,"
-		echo "  kilocode-cli, kimi-code, mimocode, mistral-vibe, openclaude, pi, qwen-code"
+		echo "  kilocode-cli, kimi-code, mimocode, mistral-vibe, openclaude, pi, qwen-code, deepai-code"
 		separator
 		exit 1
 		;;

@@ -286,6 +286,14 @@ _uninstall_specific_tools() {
         uninstall_walkie
         case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
         ;;
+      deepai-code)
+        uninstall_deepai_code
+        case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+        ;;
+      dsh)
+        uninstall_dsh
+        case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;

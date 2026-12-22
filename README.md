@@ -153,6 +153,8 @@ core install ai --opencode --ollama  # Install only OpenCode and Ollama
 | **Hugging Face CLI** | `--hugging-face` | Official Hugging Face Hub CLI — download, upload, and manage models, datasets, Spaces, buckets, and Jobs |
 | **Cactus Compute** | `--cactus` | Cactus Engine CLI — hybrid edge-cloud AI inference engine for mobile, wearable, and edge devices (cactus-compute) |
 | **Walkie** | `--walkie` | P2P communication CLI for AI agents — encrypted serverless mesh so agents and humans can chat |
+| **DeepAI Code** | `--deepai-code` | DeepAI Code CLI — installs the official linux binary from npm with a glibc ELF loader patch and wrapper, so it runs on Termux (`android-arm64`) |
+| **DSH** | `--dsh` | DeepSeek Harness CLI (`@deepseek-ai/dsh`) — installs the official npm package with Termux native-addon patches (koffi statx, spawn.h shim, node headers, sharp wasm) and Termux launchers |
 
 ---
 
@@ -385,6 +387,7 @@ core voice !                  # Alias for 'text'
 | `qoder` | `qodercli -p "prompt"` |
 | `claude-code` | `claude -p "prompt"` |
 | `codex` | `codex "prompt"` |
+| `deepai-code` | `deepai-code chat -p "prompt"` |
 | `gemini-cli` | `gemini -p "prompt"` |
 | `hermes-agent` | `hermes chat -q "prompt"` |
 | `kilocode-cli` | `kilo run "prompt"` |

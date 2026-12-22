@@ -45,6 +45,8 @@ AI_TOOLS=(
   "ampcode"
   "hugging-face"
   "walkie"
+  "deepai-code"
+  "dsh"
 )
 
 source "$(dirname "$BASH_SOURCE")/qwen-code/install.sh"
@@ -87,6 +89,8 @@ source "$(dirname "$BASH_SOURCE")/cline/install.sh"
 source "$(dirname "$BASH_SOURCE")/ampcode/install.sh"
 source "$(dirname "$BASH_SOURCE")/hugging-face/install.sh"
 source "$(dirname "$BASH_SOURCE")/walkie/install.sh"
+source "$(dirname "$BASH_SOURCE")/deepai-code/install.sh"
+source "$(dirname "$BASH_SOURCE")/dsh/install.sh"
 
 install_all_ai_tools() {
   local installed_count=0
@@ -252,6 +256,14 @@ install_all_ai_tools() {
       ;;
     walkie)
       loading "Installing Walkie" install_walkie
+      case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+      ;;
+    deepai-code)
+      loading "Installing DeepAI Code" install_deepai_code
+      case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+      ;;
+    dsh)
+      loading "Installing DSH" install_dsh
       case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
       ;;
     esac
@@ -426,6 +438,14 @@ uninstall_all_ai_tools() {
       uninstall_walkie
       case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
       ;;
+    deepai-code)
+      uninstall_deepai_code
+      case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+      ;;
+    dsh)
+      uninstall_dsh
+      case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+      ;;
     esac
   done
 
@@ -554,6 +574,12 @@ update_all_ai_tools() {
       ;;
     walkie)
       update_walkie
+      ;;
+    deepai-code)
+      update_deepai_code
+      ;;
+    dsh)
+      update_dsh
       ;;
     esac
   done
@@ -724,6 +750,14 @@ reinstall_all_ai_tools() {
       ;;
     walkie)
       reinstall_walkie
+      case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
+      ;;
+    deepai-code)
+      reinstall_deepai_code
+      case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
+      ;;
+    dsh)
+      reinstall_dsh
       case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
       ;;
     esac

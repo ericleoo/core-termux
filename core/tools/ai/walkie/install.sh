@@ -322,6 +322,8 @@ _walkie_generate_wrappers_impl() {
   agent_bins[codebuff]="codebuff"
   agent_bins[codex]="codex"
   agent_bins[command-code]="command-code"
+  agent_bins[deepai-code]="deepai-code"
+  agent_bins[dsh]="dsh"
   agent_bins[copilot-cli]="copilot copilot-cli"
   agent_bins[cursor-cli]="cursor cursor-agent"
   agent_bins[droid-factory]="droid"
@@ -351,7 +353,7 @@ _walkie_generate_wrappers_impl() {
 
   # Agent packages to scan. Non-agent complements (ctx7, engram, gentle-ai,
   # gga, cactus*, codegraph, hugging-face, openspec, ollama) are excluded.
-  local agent_list="antigravity-cli ampcode claude-code cline codebuff codex command-code copilot-cli cursor-cli droid-factory freebuff gemini-cli goose hermes-agent keelcode kilocode-cli kimchi kimi-code mimocode minimax-cli mistral-vibe oh-my-pi openclaw openclaude opencode opencode2 pi qoder qwen-code supercode"
+  local agent_list="antigravity-cli ampcode claude-code cline codebuff codex command-code copilot-cli cursor-cli deepai-code droid-factory dsh freebuff gemini-cli goose hermes-agent keelcode kilocode-cli kimchi kimi-code mimocode minimax-cli mistral-vibe oh-my-pi openclaw openclaude opencode opencode2 pi qoder qwen-code supercode"
 
   mkdir -p "$wrap_dir"
 

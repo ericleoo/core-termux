@@ -62,6 +62,8 @@ install_ai() {
   list_item "AMP Code CLI ${GRAY}(${D_GREEN}amp${GRAY})"
   list_item "Hugging Face CLI ${GRAY}(${D_GREEN}hf${GRAY})"
   list_item "Walkie ${GRAY}(${D_GREEN}walkie${GRAY})"
+  list_item "DeepAI Code ${GRAY}(${D_GREEN}deepai-code${GRAY})"
+  list_item "DSH ${GRAY}(${D_GREEN}dsh${GRAY})"
   echo
 }
 
@@ -159,6 +161,8 @@ reinstall_ai() {
   list_item "AMP Code CLI"
   list_item "Droid Factory"
   list_item "Hugging Face CLI"
+  list_item "DeepAI Code"
+  list_item "DSH"
   echo
 }
 

@@ -280,6 +280,14 @@ _reinstall_specific_tools() {
         reinstall_walkie
         case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
         ;;
+      deepai-code)
+        reinstall_deepai_code
+        case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
+        ;;
+      dsh)
+        reinstall_dsh
+        case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;

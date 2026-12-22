@@ -115,6 +115,8 @@ CORE_TIPS=(
 	"Install Cactus Engine CLI: ${D_CYAN}core install ai --cactus${NC}"
 	"Install Cactus Needle: ${D_CYAN}core install ai --cactus-needle${NC}"
 	"Install Walkie — P2P chat for AI agents: ${D_CYAN}core install ai --walkie${NC}"
+	"Install DeepAI Code: ${D_CYAN}core install ai --deepai-code${NC}"
+	"Install DSH: ${D_CYAN}core install ai --dsh${NC}"
 
 	# ── Agent ────────────────────────────────────────────────
 	"Ask your local AI: ${D_CYAN}core agent ask -p \"Explain rsync\"${NC}"
