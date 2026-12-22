@@ -81,6 +81,7 @@ _deepai_install_deps_impl() {
     ["tar"]="tar"
     ["patchelf"]="patchelf"
     ["clang"]="clang"
+    ["nodejs-lts"]="node"
     ["ca-certificates"]="cert.pem"
   )
 
@@ -204,6 +205,225 @@ _deepai_compile_shim_impl() {
   return 0
 }
 
+# The bundled DeepSeek Harness ACP agent runs under node from this tree and
+# needs the same Termux fixes as the standalone dsh installer:
+#   - node-addon-require-builtin has no android-arm64 binding -> pure-JS
+#     fallback loaded via node --expose-internals.
+#   - @deepseek-ai/node-addon-system refuses `flock` on android and its
+#     prebuilt .node is glibc -> compile src/flock.c for bionic and allow
+#     android in flock.js.
+#   - Android denies hard links -> preload an fs.link fallback to an
+#     exclusive copy in the node child (the glibc LD_PRELOAD shim does not
+#     apply to bionic node).
+_deepai_patch_node_runtime() {
+  loading "Patching bundled DeepSeek Harness" _deepai_patch_node_runtime_impl
+}
+
+_deepai_patch_node_runtime_impl() {
+  local nm="$DEEPAI_STAGE_DIR/node_modules"
+  [ -d "$nm" ] || {
+    log_error "node_modules missing in DeepAI Code package"
+    return 1
+  }
+
+  # 1. Pure-JS node-addon-require-builtin fallback.
+  local shim_dir="$nm/node-addon-require-builtin-android-arm64"
+  mkdir -p "$shim_dir"
+  cat >"$shim_dir/package.json" <<'SHIMEOF'
+{
+  "name": "node-addon-require-builtin-android-arm64",
+  "version": "0.1.10",
+  "description": "Termux/Android-arm64 pure-JS fallback for node-addon-require-builtin (uses --expose-internals instead of a native binding).",
+  "type": "commonjs",
+  "main": "index.js",
+  "license": "MIT"
+}
+SHIMEOF
+  cat >"$shim_dir/index.js" <<'SHIMEOF'
+"use strict";
+// Termux/Android-arm64 pure-JS fallback for node-addon-require-builtin.
+// Satisfies node-addon-native-custom-loader's validation (requireBuiltin /
+// isAllowedInternalId / getNativeBindingInfo) without a .node binary.
+// Requires --expose-internals (injected by the Termux bin.js wrapper).
+function requireBuiltin(moduleId) {
+  try {
+    return require(moduleId);
+  } catch (error) {
+    if (typeof moduleId === "string" && moduleId.startsWith("internal/") && !process.execArgv.includes("--expose-internals")) {
+      const hint = new Error(
+        "node-addon-require-builtin (android-arm64 JS fallback): cannot load \"" + moduleId + "\" without --expose-internals.",
+        { cause: error }
+      );
+      hint.code = error && error.code;
+      throw hint;
+    }
+    throw error;
+  }
+}
+function isAllowedInternalId() {
+  return true;
+}
+function getNativeBindingInfo() {
+  return {
+    mode: "js-fallback-expose-internals",
+    product: "require-builtin",
+    backend: "napi",
+    abi: "napi-v9"
+  };
+}
+function getBindingInfo() {
+  return Object.freeze({
+    mode: "js-fallback-expose-internals",
+    product: "require-builtin",
+    backend: "napi",
+    abi: "napi-v9",
+    bindingPath: __filename,
+    bindingSource: "optional-package",
+    optionalPackageName: "node-addon-require-builtin-android-arm64",
+    platformPackageSuffix: "android-arm64"
+  });
+}
+module.exports = {
+  requireBuiltin: requireBuiltin,
+  isAllowedInternalId: isAllowedInternalId,
+  getNativeBindingInfo: getNativeBindingInfo,
+  default: {
+    requireBuiltin: requireBuiltin,
+    isAllowedInternalId: isAllowedInternalId,
+    getBindingInfo: getBindingInfo
+  }
+};
+SHIMEOF
+
+  # 2. flock binding for bionic node + android platform support.
+  local nas_dir="$nm/@deepseek-ai/node-addon-system"
+  local nas_pkg="$nm/@deepseek-ai/node-addon-system-linux-$_DEEPAI_NPM_ARCH"
+  if [ -f "$nas_dir/src/flock.c" ] && [ -d "$nas_pkg" ]; then
+    if [ ! -f "$PREFIX/include/node/node_api.h" ]; then
+      log_error "node headers not found at $PREFIX/include/node (run: pkg install nodejs-lts)"
+      return 1
+    fi
+    mkdir -p "$nas_pkg/bin/android"
+    if ! clang -shared -fPIC -O2 -I "$PREFIX/include/node" \
+      -o "$nas_pkg/bin/android/system.node" "$nas_dir/src/flock.c" &>>"$LOG_FILE"; then
+      log_error "Failed to build flock binding for Android"
+      return 1
+    fi
+    if ! python3 - "$nas_dir/lib/flock.js" &>>"$LOG_FILE" <<'PYEOF'
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    src = f.read()
+if "platform !== 'android'" in src:
+    sys.exit(0)
+def rep(old, new):
+    global src
+    if src.count(old) != 1:
+        sys.exit("flock.js patch failed: expected one occurrence of:\n" + old)
+    src = src.replace(old, new)
+rep("if (platform !== 'linux' && platform !== 'darwin') {",
+    "if (platform !== 'linux' && platform !== 'darwin' && platform !== 'android') {")
+rep("""        filename = join(report.header.glibcVersionRuntime ? 'glibc' : 'musl', filename);
+    }
+    const require = createRequire(import.meta.url);
+    const manifest = require.resolve(`@deepseek-ai/node-addon-system-${platform}-${arch}/package.json`);""",
+    """        filename = join(report.header.glibcVersionRuntime ? 'glibc' : 'musl', filename);
+    } else if (platform === 'android') {
+        filename = join('android', filename);
+    }
+    const require = createRequire(import.meta.url);
+    const manifest = require.resolve(`@deepseek-ai/node-addon-system-${platform === 'android' ? 'linux' : platform}-${arch}/package.json`);""")
+with open(path, "w", encoding="utf-8") as f:
+    f.write(src)
+PYEOF
+    then
+      log_error "Failed to patch flock.js for Android"
+      return 1
+    fi
+  fi
+
+  # 3. Hard-link fallback preload for the bionic node child.
+  cat >"$nm/termux-link-shim.cjs" <<'LINKEOF'
+"use strict";
+// Termux/Android denies hard links in app storage (link(2) -> EACCES).
+// Fall back to an exclusive copy so no-clobber publish protocols still work.
+const fs = require("node:fs");
+const fsp = fs.promises;
+const COPY_EXCL = fs.constants.COPYFILE_EXCL;
+function refused(err) {
+  return !!err && (err.code === "EACCES" || err.code === "EPERM" || err.code === "ENOSYS" || err.code === "EOPNOTSUPP" || err.code === "ENOTSUP" || err.code === "EXDEV");
+}
+if (!fs.__termuxLinkShim) {
+  const linkSync = fs.linkSync;
+  fs.linkSync = function patchedLinkSync(existingPath, newPath) {
+    try { return linkSync.call(fs, existingPath, newPath); }
+    catch (err) { if (!refused(err)) throw err; return fs.copyFileSync(existingPath, newPath, COPY_EXCL); }
+  };
+  const link = fs.link;
+  fs.link = function patchedLink(existingPath, newPath, callback) {
+    if (typeof callback !== "function") return link.call(fs, existingPath, newPath, callback);
+    return link.call(fs, existingPath, newPath, function (err) {
+      if (!err || !refused(err)) return callback(err);
+      fs.copyFile(existingPath, newPath, COPY_EXCL, callback);
+    });
+  };
+  const linkP = fsp.link;
+  fsp.link = async function patchedLinkP(existingPath, newPath) {
+    try { return await linkP.call(fsp, existingPath, newPath); }
+    catch (err) { if (!refused(err)) throw err; return fsp.copyFile(existingPath, newPath, COPY_EXCL); }
+  };
+  Object.defineProperty(fs, "__termuxLinkShim", { value: true });
+}
+LINKEOF
+
+  # 4. dsh entry: deepai-code spawns `node .../dsh/lib/bin.js` without
+  #    --expose-internals; re-exec once with the flag and the link shim.
+  local bin_js="$nm/@deepseek-ai/dsh/lib/bin.js"
+  if [ -f "$bin_js" ]; then
+    if ! python3 - "$bin_js" &>>"$LOG_FILE" <<'PYEOF'
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    src = f.read()
+if "core-termux Termux wrapper" in src:
+    sys.exit(0)
+marker = "//#region lib/types/installed-bin.js"
+if marker not in src:
+    sys.exit("bin.js patch failed: region marker not found")
+guard = '''// core-termux Termux wrapper: DeepAI Code spawns this entry with plain node.
+// Re-exec once with --expose-internals (cordis-loader + pure-JS require-builtin
+// fallback) and the Android hard-link fallback preload.
+import { spawnSync as __ctSpawnSync } from "node:child_process";
+import { fileURLToPath as __ctFileURLToPath } from "node:url";
+const __ctSelf = __ctFileURLToPath(import.meta.url);
+const __ctIsMain = (typeof import.meta.main === "boolean" ? import.meta.main : process.argv[1] === __ctSelf);
+if (__ctIsMain && !process.execArgv.includes("--expose-internals")) {
+  const __ctShim = __ctFileURLToPath(new URL("../../../termux-link-shim.cjs", import.meta.url));
+  const __ctResult = __ctSpawnSync(
+    process.execPath,
+    ["--expose-internals", "--require", __ctShim, __ctSelf, ...process.argv.slice(2)],
+    { stdio: "inherit", env: process.env },
+  );
+  if (__ctResult.error) {
+    console.error(__ctResult.error);
+    process.exit(1);
+  }
+  process.exit(__ctResult.status === null ? 1 : __ctResult.status);
+}
+'''
+src = src.replace(marker, guard + marker, 1)
+with open(path, "w", encoding="utf-8") as f:
+    f.write(src)
+PYEOF
+    then
+      log_error "Failed to patch DeepSeek Harness entry point"
+      return 1
+    fi
+  fi
+
+  return 0
+}
+
 _deepai_swap_in() {
   rm -rf "$DEEPAI_OLD_DIR"
   if [ -d "$DEEPAI_DATA_DIR" ]; then
@@ -246,6 +466,7 @@ _deepai_install_binaries() {
   _deepai_download_binary "$version" || return 1
   _deepai_patch_binaries || return 1
   _deepai_compile_shim || return 1
+  _deepai_patch_node_runtime || return 1
   _deepai_swap_in || return 1
   _deepai_create_wrapper || return 1
   printf '%s' "$version" >"$DEEPAI_DATA_DIR/.version"
