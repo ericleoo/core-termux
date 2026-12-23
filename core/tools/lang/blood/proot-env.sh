@@ -76,9 +76,15 @@ _blood_binary_in_proot() {
 		_blood_proot_login test -x "$_BLOOD_BIN_IN_PROOT" &>/dev/null
 }
 
-# True if both the host wrapper and the in-proot compiler are present.
+# True if the host wrapper currently points at the proot-distro compiler.
+_blood_proot_wrapper_is_installed() {
+	[[ -x "$(_blood_wrapper_path)" ]] &&
+		grep -qF '# core-termux wrapper: forwards to the Blood compiler inside proot-distro' "$(_blood_wrapper_path)" 2>/dev/null
+}
+
+# True if the host wrapper points at the proot compiler and the in-proot binary exists.
 _blood_installed_via_proot() {
-	[[ -x "$(_blood_wrapper_path)" ]] && _blood_binary_in_proot
+	_blood_proot_wrapper_is_installed && _blood_binary_in_proot
 }
 
 _blood_wrapper_path() {

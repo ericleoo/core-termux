@@ -821,11 +821,11 @@ core install lang
 | **Go** | `golang` | Go programming language |
 | **Bun** | `bun` | Bun JavaScript runtime |
 | **uv** | `uv` | Python package installer and toolchain (Astral) |
-| **Blood** | `blood` | Blood systems programming language compiler |
+| **Blood** | `blood` | Blood systems programming language compiler (proot-distro or native build)
 
 > **Termux note:** `uv` is installed as a native Termux package and is configured for Termux — it uses Termux's system Python and never downloads managed CPython (which targets glibc/musl and does not run on bionic). See `core show lang --uv`.
 >
-> **Termux note:** `blood` ships a glibc Linux ARM64 toolchain whose compiler image is authenticated against its bundled std-store, so it runs unmodified inside a `proot-distro` Ubuntu environment with Ubuntu's `clang`/`lld`, exposed on the host via `$PREFIX/bin/blood`. The installer provisions the container and dependencies automatically. See `core show lang --blood`.
+> **Termux note:** `blood` ships a glibc Linux ARM64 toolchain whose compiler image is authenticated against its bundled std-store, so it runs unmodified inside a `proot-distro` Ubuntu environment with Ubuntu's `clang`/`lld`, exposed on the host via `$PREFIX/bin/blood`. During `core install lang --blood`, you can instead choose the experimental native build, which compiles the open-source Blood compiler from source for Android/Termux using the proot compiler as a bootstrap seed and Termux's own `clang`/`lld` (needs ~8 GB free RAM, ~3 GB temporary disk, 10-20 minutes). See `core show lang --blood`.
 
 ---
 
@@ -1229,7 +1229,7 @@ core list ai                                    # See available AI tools
 core install ai --qwen-code --ollama            # Install only Qwen Code and Ollama
 core install dev --gh --fzf --jq                # Install only gh, fzf, and jq
 core install lang --python --uv                  # Install only Python and uv
-core install lang --blood                        # Install the Blood language
+core install lang --blood                        # Install Blood (choose proot-distro or native)
 core install npm --typescript --prettier        # Install only TypeScript and Prettier
 ```
 

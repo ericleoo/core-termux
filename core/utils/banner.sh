@@ -59,7 +59,7 @@ CORE_TIPS=(
 	"Install Go: ${D_CYAN}core install lang --golang${NC}"
 	"Install Bun: ${D_CYAN}core install lang --bun${NC}"
 	"Install uv (Python toolchain): ${D_CYAN}core install lang --uv${NC}"
-	"Install Blood (systems language): ${D_CYAN}core install lang --blood${NC}"
+	"Install Blood (proot or native): ${D_CYAN}core install lang --blood${NC}"
 	"Install PHP: ${D_CYAN}core install lang --php${NC}"
 	"Install Perl: ${D_CYAN}core install lang --perl${NC}"
 	"Install C/C++: ${D_CYAN}core install lang --clang${NC}"

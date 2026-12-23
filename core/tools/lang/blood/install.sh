@@ -4,6 +4,7 @@ import "@/utils/log"
 import "@/utils/version"
 import "@/utils/uninstall"
 import "@/tools/lang/blood/proot-env"
+import "@/tools/lang/blood/native"
 
 LOG_FILE="$CORE_CACHE/install_lang.log"
 
@@ -86,26 +87,39 @@ _blood_install_impl() {
 }
 
 install_blood() {
-	if _blood_installed_via_proot; then
+	if _blood_native_installed || _blood_installed_via_proot; then
 		log_info "Blood is already installed"
 		return 2
 	fi
 
-	# Surface why proot-distro is required up front, before provisioning
-	# the Ubuntu rootfs or downloading the toolchain.
-	log_info "Blood on Termux requires a glibc Linux userland (proot-distro ubuntu)"
+	log_info "Select installation method for Blood:"
 
-	loading "Installing Blood" _blood_install_impl
+	read_select "Installation method" BLOOD_INSTALL_METHOD \
+		"Proot-distro (recommended) - Ubuntu container (fast, glibc)" \
+		"Native (experimental) - build for Android/Termux (~8 GB RAM, 10-20 min)"
+
+	case "$BLOOD_INSTALL_METHOD" in
+	*"Proot-distro"*)
+		# Surface why proot-distro is required up front, before provisioning
+		# the Ubuntu rootfs or downloading the toolchain.
+		log_info "Blood on Termux requires a glibc Linux userland (proot-distro ubuntu)"
+		loading "Installing Blood (proot-distro)" _blood_install_impl
+		;;
+	*Native*)
+		log_info "Native Blood builds the open-source compiler from source for Android/Termux"
+		log_warn "The first build is heavy: ~8 GB free RAM, ~3 GB temporary disk, 10-20 minutes"
+		loading "Installing Blood (native)" _blood_native_install_impl
+		;;
+	*)
+		log_error "Invalid installation method selected"
+		return 1
+		;;
+	esac
 }
 
 # ===== UNINSTALL =====
 
-_blood_uninstall_impl() {
-	mkdir -p "$(dirname "$LOG_FILE")"
-
-	_blood_remove_wrapper
-	log_success "Removed host wrapper $PREFIX/bin/blood"
-
+_blood_proot_uninstall_impl() {
 	if _blood_proot_installed; then
 		_blood_proot_login bash -lc '
 			set -e
@@ -125,14 +139,35 @@ _blood_uninstall_impl() {
 }
 
 uninstall_blood() {
-	if ! _blood_installed_via_proot && [[ ! -e "$(_blood_wrapper_path)" ]]; then
+	local has_native=0
+	local has_proot=0
+
+	if [[ -d "$BLOOD_NATIVE_DIR" ]] || _blood_native_wrapper_is_native; then
+		has_native=1
+	fi
+	if _blood_installed_via_proot || _blood_binary_in_proot; then
+		has_proot=1
+	fi
+
+	if [ "$has_native" -eq 0 ] && [ "$has_proot" -eq 0 ] && [[ ! -e "$(_blood_wrapper_path)" ]]; then
 		log_info "Blood is not installed"
 		return 2
 	fi
 
 	log_info "Uninstalling Blood..."
 	mkdir -p "$(dirname "$LOG_FILE")"
-	_blood_uninstall_impl || return 1
+
+	if [ "$has_native" -eq 1 ]; then
+		_blood_native_uninstall_impl || return 1
+	fi
+	if [ "$has_proot" -eq 1 ]; then
+		_blood_proot_uninstall_impl || return 1
+	fi
+	if [[ -e "$(_blood_wrapper_path)" ]]; then
+		_blood_remove_wrapper
+		log_success "Removed host wrapper $(_blood_wrapper_path)"
+	fi
+
 	log_success "Blood uninstalled"
 	return 0
 }
@@ -160,15 +195,23 @@ _blood_update_do() {
 
 	# Belt-and-braces: if the wrapper vanished (e.g. partial install),
 	# rewrite it.
-	[[ -x "$(_blood_wrapper_path)" ]] || _blood_install_wrapper
+	_blood_proot_wrapper_is_installed || _blood_install_wrapper
 	log_success "Blood updated"
 }
 
 _blood_update_impl() {
-	loading "Updating Blood" _blood_update_do
+	loading "Updating Blood (proot-distro)" _blood_update_do
 }
 
 update_blood() {
+	if _blood_native_installed; then
+		_check_update_needed "Blood (native)" \
+			"$(_blood_native_installed_version)" \
+			"$(_get_blood_remote_version)" \
+			_blood_native_update_impl
+		return $?
+	fi
+
 	if ! _blood_installed_via_proot; then
 		log_info "Blood is not installed"
 		return 2
@@ -183,7 +226,7 @@ update_blood() {
 # ===== REINSTALL =====
 
 reinstall_blood() {
-	if _blood_installed_via_proot || [[ -e "$(_blood_wrapper_path)" ]]; then
+	if _blood_native_installed || _blood_installed_via_proot || [[ -d "$BLOOD_NATIVE_DIR" ]] || [[ -e "$(_blood_wrapper_path)" ]]; then
 		uninstall_blood
 	fi
 	install_blood
