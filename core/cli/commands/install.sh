@@ -14,7 +14,7 @@ install_main() {
     echo
     log_info "Available targets:"
     echo
-    list_item "lang       - Language packages (Node.js, Python, Perl, PHP, Rust, C, C++, Go)"
+    list_item "lang       - Language packages (Node.js, Python, Perl, PHP, Rust, C, C++, Go, Bun, uv, Blood)"
     list_item "db         - Databases (PostgreSQL, MariaDB, SQLite, MongoDB, Redis, Turso)"
     list_item "ai         - AI tools (OpenCode, Gentle AI, Claude Code, etc.)"
     list_item "editor     - Code editor (Neovim + NvChad)"
@@ -573,6 +573,10 @@ _install_specific_tools() {
         ;;
       uv)
         install_uv
+        case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+        ;;
+      blood)
+        install_blood
         case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
         ;;
       *)

@@ -28,6 +28,7 @@ install_lang() {
   list_item "Go (golang)"
   list_item "Bun.js (JS Runtime)"
   list_item "uv (Python toolchain)"
+  list_item "Blood (systems language)"
   echo
 }
 
@@ -95,6 +96,7 @@ reinstall_lang() {
   list_item "Go (golang)"
   list_item "Bun.js (JS Runtime)"
   list_item "uv (Python toolchain)"
+  list_item "Blood (systems language)"
   echo
 }
 

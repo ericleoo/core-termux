@@ -568,6 +568,10 @@ _reinstall_specific_tools() {
         reinstall_uv
         case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
         ;;
+      blood)
+        reinstall_blood
+        case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown language: --$tool"
         ;;

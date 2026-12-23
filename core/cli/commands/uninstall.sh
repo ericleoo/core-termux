@@ -574,6 +574,10 @@ _uninstall_specific_tools() {
         uninstall_uv
         case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
         ;;
+      blood)
+        uninstall_blood
+        case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown language: --$tool"
         ;;

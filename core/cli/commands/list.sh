@@ -81,6 +81,7 @@ _list_lang() {
   table_row "Go (golang)" "--golang" "$(_check_pkg "golang")"
   table_row "Bun (JS runtime)" "--bun" "$(_check_cmd "bun")"
   table_row "uv (Python toolchain)" "--uv" "$(_check_cmd "uv")"
+  table_row "Blood (systems language)" "--blood" "$(_check_cmd "blood")"
   table_end
 
   echo
