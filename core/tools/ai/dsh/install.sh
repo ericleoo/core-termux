@@ -34,9 +34,79 @@ DSH_PKG_DIR="$PREFIX/lib/node_modules/@deepseek-ai/dsh"
 #      Termux (no /usr/bin/env). Replace $PREFIX/bin/dsh (and pnpm, used by
 #      dsh's plugin manager) with Termux bash wrappers.
 
+_get_dsh_remote_versions_silent() {
+  # Print every published version as "version<TAB>tag1,tag2", newest first.
+  # Using the full packument rather than only the `latest` dist-tag catches
+  # prereleases published under `next`/`alpha` that the versions tab shows.
+  local packument
+  packument=$(curl -fsSL "https://registry.npmjs.org/@deepseek-ai%2fdsh" 2>/dev/null) || return 1
+  [[ -z "$packument" ]] && return 1
+
+  if command -v node &>/dev/null; then
+    printf '%s' "$packument" | node -e '
+      const fs = require("fs");
+      const data = JSON.parse(fs.readFileSync(0, "utf8"));
+      const tags = {};
+      for (const [tag, ver] of Object.entries(data["dist-tags"] || {})) {
+        (tags[ver] = tags[ver] || []).push(tag);
+      }
+      const parse = (v) => {
+        const [main, pre] = v.split("-", 2);
+        return { nums: main.split(".").map(Number), pre: pre ? pre.split(".") : [] };
+      };
+      const cmp = (a, b) => {
+        const pa = parse(a), pb = parse(b);
+        for (let i = 0; i < 3; i++) {
+          if (pa.nums[i] !== pb.nums[i]) return pa.nums[i] - pb.nums[i];
+        }
+        if (!pa.pre.length && !pb.pre.length) return 0;
+        if (!pa.pre.length) return 1;
+        if (!pb.pre.length) return -1;
+        for (let i = 0; i < Math.max(pa.pre.length, pb.pre.length); i++) {
+          if (pa.pre[i] === undefined) return -1;
+          if (pb.pre[i] === undefined) return 1;
+          const na = /^\d+$/.test(pa.pre[i]), nb = /^\d+$/.test(pb.pre[i]);
+          if (na && nb) {
+            if (Number(pa.pre[i]) !== Number(pb.pre[i])) return Number(pa.pre[i]) - Number(pb.pre[i]);
+          } else if (na !== nb) {
+            return na ? -1 : 1;
+          } else if (pa.pre[i] !== pb.pre[i]) {
+            return pa.pre[i] < pb.pre[i] ? -1 : 1;
+          }
+        }
+        return 0;
+      };
+      const list = Object.keys(data.versions || {}).filter((v) => !v.includes("+")).sort(cmp).reverse();
+      for (const v of list) {
+        console.log(v + "\t" + (tags[v] || []).join(","));
+      }
+    ' 2>/dev/null
+  elif command -v python3 &>/dev/null; then
+    printf '%s' "$packument" | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+tags = {}
+for tag, ver in data.get("dist-tags", {}).items():
+    tags.setdefault(ver, []).append(tag)
+def key(v):
+    main, _, pre = v.partition("-")
+    nums = tuple(int(x) for x in main.split("."))
+    parts = []
+    for p in (pre.split(".") if pre else []):
+        parts.append((0, int(p)) if p.isdigit() else (1, p))
+    return (nums, 1 if not pre else 0, parts)
+for v in sorted((v for v in data.get("versions", {}) if "+" not in v), key=key, reverse=True):
+    print(v + "\t" + ",".join(tags.get(v, [])))
+' 2>/dev/null
+  else
+    printf '%s' "$packument" |
+      grep -oE '"versions":\{[^}]*' |
+      grep -oE '"[0-9]+\.[0-9]+\.[0-9]+[^"]*"' | tr -d '"' | sort -Vr | sed 's/$/\t/'
+  fi
+}
+
 _get_latest_dsh_version_silent() {
-  curl -fsSL "https://registry.npmjs.org/@deepseek-ai%2fdsh/latest" 2>/dev/null |
-    grep -oE '"version":"[^"]*"' | head -1 | cut -d'"' -f4
+  _get_dsh_remote_versions_silent | head -1 | cut -f1
 }
 
 _get_latest_dsh_version() {
@@ -617,7 +687,81 @@ _update_dsh() {
 }
 
 update_dsh() {
-  _check_update_needed "DSH" "$(_get_installed_dsh_version)" "$(_get_latest_dsh_version)" _update_dsh
+  local installed
+  installed=$(_get_installed_dsh_version)
+
+  if [[ -z "$installed" ]]; then
+    _check_update_needed "DSH" "" "$(_get_latest_dsh_version)" _update_dsh
+    return $?
+  fi
+
+  local rows available=()
+  rows=$(_spin_capture "Checking npm" _get_dsh_remote_versions_silent)
+  if [[ -z "$rows" ]]; then
+    _check_update_needed "DSH" "$installed" "" _update_dsh
+    return $?
+  fi
+
+  local version tags
+  while IFS=$'\t' read -r version tags; do
+    [[ -z "$version" ]] && continue
+    if ! _compare_versions "$installed" "$version"; then
+      available+=("$version"$'\t'"$tags")
+    fi
+  done <<<"$rows"
+
+  if [[ ${#available[@]} -eq 0 ]]; then
+    local installed_display="$installed"
+    [[ "$installed_display" != v* ]] && installed_display="v$installed_display"
+    log_success "DSH is already up to date ${D_NC}(${D_GREEN}${installed_display}${D_NC})"
+    return 2
+  fi
+
+  local installed_display="$installed"
+  [[ "$installed_display" != v* ]] && installed_display="v$installed_display"
+  log_info "DSH: ${D_GREEN}${installed_display}${D_NC} — newer versions available:"
+  echo
+
+  local i=1 row
+  for row in "${available[@]}"; do
+    version="${row%%$'\t'*}"
+    tags="${row#*$'\t'}"
+    if [[ -n "$tags" ]]; then
+      printf "    %2d) %-18s ${GRAY}[%s]${D_NC}\n" "$i" "$version" "${tags//,/, }"
+    else
+      printf "    %2d) %s\n" "$i" "$version"
+    fi
+    ((i++))
+  done
+  echo
+
+  local choice selected
+  while true; do
+    read -r -p "Select a version to install [1], or 'q' to skip: " choice
+    choice="${choice:-1}"
+    if [[ "$choice" == "q" || "$choice" == "Q" ]]; then
+      log_info "Skipped DSH"
+      return 0
+    fi
+    if [[ "$choice" =~ ^[0-9]+$ ]] && ((choice >= 1 && choice <= ${#available[@]})); then
+      selected="${available[$((choice - 1))]%%$'\t'*}"
+      break
+    fi
+    echo "Invalid selection."
+  done
+
+  local confirm_var
+  read_confirm_default "Update DSH to $selected?" "y" confirm_var
+  if [[ "$confirm_var" != "y" ]]; then
+    log_info "Skipped DSH"
+    return 0
+  fi
+
+  mkdir -p "$(dirname "$LOG_FILE")"
+  _dsh_install_deps || return 1
+  _dsh_install_version "$selected" || return 1
+  log_success "DSH updated to $selected"
+  return 0
 }
 
 reinstall_dsh() {
