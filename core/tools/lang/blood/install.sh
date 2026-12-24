@@ -95,20 +95,20 @@ install_blood() {
 	log_info "Select installation method for Blood:"
 
 	read_select "Installation method" BLOOD_INSTALL_METHOD \
-		"Proot-distro (recommended) - Ubuntu container (fast, glibc)" \
-		"Native (experimental) - build for Android/Termux (~8 GB RAM, 10-20 min)"
+		"proot-distro (recommended) - Ubuntu container (fast, glibc)" \
+		"bionic (experimental) - build for Android/Termux (~8 GB RAM, 10-20 min)"
 
 	case "$BLOOD_INSTALL_METHOD" in
-	*"Proot-distro"*)
+	*"proot-distro"*)
 		# Surface why proot-distro is required up front, before provisioning
 		# the Ubuntu rootfs or downloading the toolchain.
 		log_info "Blood on Termux requires a glibc Linux userland (proot-distro ubuntu)"
 		loading "Installing Blood (proot-distro)" _blood_install_impl
 		;;
-	*Native*)
-		log_info "Native Blood builds the open-source compiler from source for Android/Termux"
+	*bionic*)
+		log_info "Bionic Blood builds the open-source compiler from source for Android/Termux"
 		log_warn "The first build is heavy: ~8 GB free RAM, ~3 GB temporary disk, 10-20 minutes"
-		loading "Installing Blood (native)" _blood_native_install_impl
+		loading "Installing Blood (bionic)" _blood_native_install_impl
 		;;
 	*)
 		log_error "Invalid installation method selected"
@@ -205,7 +205,7 @@ _blood_update_impl() {
 
 update_blood() {
 	if _blood_native_installed; then
-		_check_update_needed "Blood (native)" \
+		_check_update_needed "Blood (bionic)" \
 			"$(_blood_native_installed_version)" \
 			"$(_get_blood_remote_version)" \
 			_blood_native_update_impl

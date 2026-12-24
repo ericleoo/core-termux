@@ -308,7 +308,7 @@ _blood_native_build_body() {
 	local version
 	version="$(_blood_native_installed_version)"
 	if [ -z "$version" ]; then
-		log_error "Native Blood verification failed"
+		log_error "Bionic Blood verification failed"
 		return 1
 	fi
 	log_success "Blood v${version} (native Android/Termux) installed at $BLOOD_NATIVE_TOOLCHAIN"

@@ -39,19 +39,19 @@ The installer therefore uses the same approach as other glibc-only tools in Core
 
 `core install lang --blood` asks which method to use:
 
-1. **Proot-distro (recommended)** — installs Blood's official glibc toolchain inside an Ubuntu proot container. Fast and low-memory.
-2. **Native (experimental)** — builds the open-source Blood compiler from source for Android/Termux so it runs **without proot-distro**.
+1. **proot-distro (recommended)** — installs Blood's official glibc toolchain inside an Ubuntu proot container. Fast and low-memory.
+2. **Bionic (experimental)** — builds the open-source Blood compiler from source for Android/Termux so it runs **without proot-distro**.
 
-How the native build works:
+How the bionic build works:
 
 1. The proot-distro Ubuntu Blood compiler is used only as a bootstrap seed.
 2. Blood source for the matching release tag is downloaded and a one-line Bionic compatibility fix is applied (`faccessat` rejects glibc's nonzero `AT_EACCESS` on Android).
 3. A lightweight NDK-compatible shim is generated around Termux's native `clang`, `ld.lld`, headers and CRT files, and Blood's `blood.drive.main` compiler is cross-built for `android-arm64` with a tiny `dlinfo` compatibility object.
 4. The new native compiler seals its own `std-store` on Termux and is installed at `~/.local/share/core-termux-data/blood-native/toolchain/blood`, with `$PREFIX/bin/blood` exporting `BLOOD_NATIVE_TARGET=android-arm64` and `ANDROID_NDK_HOME` to the Termux NDK shim.
 
-**Native requirements:** ~8 GB free RAM, ~3 GB temporary disk, 10-20 minutes for the first build. `BLOOD_NATIVE_JOBS` (default `2`) controls compiler parallelism. The proot seed in `/root/.blood` remains installed as the bootstrap dependency while native Blood is installed.
+**Bionic requirements:** ~8 GB free RAM, ~3 GB temporary disk, 10-20 minutes for the first build. `BLOOD_NATIVE_JOBS` (default `2`) controls compiler parallelism. The proot seed in `/root/.blood` remains installed as the bootstrap dependency while bionic Blood is installed.
 
-Uninstall, update and reinstall automatically detect whether Blood was installed through proot-distro or the native build:
+Uninstall, update and reinstall automatically detect whether Blood was installed through proot-distro or the bionic build:
 
 ```bash
 core uninstall lang --blood
