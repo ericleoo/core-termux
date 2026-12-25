@@ -129,6 +129,92 @@ EOF
 		&>>"$LOG_FILE"
 }
 
+_blood_native_patch_hardlink() {
+	local src="$1"
+	local fs_file="$src/std/sys/fs.blood"
+	local helper="$src/.blood-noreplace.awk"
+
+	if [ ! -f "$fs_file" ]; then
+		log_error "Blood source is missing std/sys/fs.blood"
+		return 1
+	fi
+	if grep -qF 'fs_copy_publish_noreplace' "$fs_file"; then
+		return 0
+	fi
+
+	cat >"$helper" <<'AWK'
+BEGIN {
+  hp = 0
+  h[++hp] = "/// Publishes `tmp` at `to` without replacing an existing entry. Hard links are the atomic"
+  h[++hp] = "/// POSIX path, but Android/Termux app data denies link(2); fall back to a checked rename."
+  h[++hp] = "priv fn fs_copy_publish_noreplace(tmp: str, to: str) needs { std.os.Libc } fails { std.sys.IoError } {"
+  h[++hp] = "    let linked: bool = try {"
+  h[++hp] = "        std.os.link(tmp, to)?"
+  h[++hp] = "        true"
+  h[++hp] = "    } catch {"
+  h[++hp] = "        std.os.Errno { code } => if code == std.os.EACCES || code == std.os.EPERM || code == std.os.ENOSYS || code == std.os.ENOTSUP {"
+  h[++hp] = "            false"
+  h[++hp] = "        } else {"
+  h[++hp] = "            fail fs_copy_errno(code, to)"
+  h[++hp] = "        },"
+  h[++hp] = "    };"
+  h[++hp] = "    if linked {"
+  h[++hp] = "        try {"
+  h[++hp] = "            std.os.unlink(tmp)?"
+  h[++hp] = "        } catch {"
+  h[++hp] = "            std.os.Errno { code } => fail fs_copy_errno(code, to),"
+  h[++hp] = "        };"
+  h[++hp] = "        return"
+  h[++hp] = "    }"
+  h[++hp] = "    let exists: bool = try {"
+  h[++hp] = "        let _ = std.os.lstat(to)?"
+  h[++hp] = "        true"
+  h[++hp] = "    } catch {"
+  h[++hp] = "        std.os.Errno { code } => if code == std.os.ENOENT { false } else { fail fs_copy_errno(code, to) },"
+  h[++hp] = "    };"
+  h[++hp] = "    if exists { fail std.sys.io(std.sys.IoKind.Exists, to) };"
+  h[++hp] = "    try {"
+  h[++hp] = "        std.os.rename(tmp, to)?"
+  h[++hp] = "    } catch {"
+  h[++hp] = "        std.os.Errno { code } => fail fs_copy_errno(code, to),"
+  h[++hp] = "    }"
+  h[++hp] = "}"
+  h[++hp] = ""
+}
+{ lines[NR] = $0 }
+END {
+  n = NR
+  i = 1
+  inserted = 0
+  while (i <= n) {
+    if (!inserted && lines[i] == "priv fn fs_copy_publish_host(tmp: str, to: str, overwrite: std.sys.CopyOverwrite) needs { std.os.Libc } fails { std.sys.IoError } {") {
+      for (j = 1; j <= hp; j++) print h[j]
+      inserted = 1
+    }
+    if (lines[i] == "        try {" && lines[i+1] == "            std.os.link(tmp, to)?;" && lines[i+2] == "            std.os.unlink(tmp)?;" && lines[i+3] == "        } catch {" && lines[i+4] == "            std.os.Errno { code } => fail fs_copy_errno(code, to)," && lines[i+5] == "        }") {
+      print "        fs_copy_publish_noreplace(tmp, to)?;"
+      i += 6
+      continue
+    }
+    print lines[i]
+    i++
+  }
+}
+AWK
+
+	if ! awk -f "$helper" "$fs_file" >"$fs_file.tmp" || ! mv "$fs_file.tmp" "$fs_file"; then
+		rm -f "$helper" "$fs_file.tmp"
+		log_error "Could not apply the Termux hard-link compatibility patch"
+		return 1
+	fi
+	rm -f "$helper"
+	if ! grep -qF 'fs_copy_publish_noreplace(tmp, to)?;' "$fs_file"; then
+		log_error "Could not apply the Termux hard-link compatibility patch"
+		return 1
+	fi
+	return 0
+}
+
 _blood_native_patch_source() {
 	local src="$1"
 	local fd_file="$src/std/os/fd.blood"
@@ -147,6 +233,7 @@ _blood_native_patch_source() {
 		log_error "Could not apply the Termux AT_EACCESS compatibility patch"
 		return 1
 	fi
+	_blood_native_patch_hardlink "$src" || return 1
 	return 0
 }
 

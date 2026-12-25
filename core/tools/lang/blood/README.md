@@ -45,7 +45,7 @@ The installer therefore uses the same approach as other glibc-only tools in Core
 How the bionic build works:
 
 1. The proot-distro Ubuntu Blood compiler is used only as a bootstrap seed.
-2. Blood source for the matching release tag is downloaded and a one-line Bionic compatibility fix is applied (`faccessat` rejects glibc's nonzero `AT_EACCESS` on Android).
+2. Blood source for the matching release tag is downloaded and two Bionic compatibility fixes are applied: `faccessat` rejects glibc's nonzero `AT_EACCESS` on Android, and Android/Termux app data denies `link(2)`, so the `FailIfExists` file-copy publish path falls back to a checked rename when hard links return `EACCES`/`EPERM`.
 3. A lightweight NDK-compatible shim is generated around Termux's native `clang`, `ld.lld`, headers and CRT files, and Blood's `blood.drive.main` compiler is cross-built for `android-arm64` with a tiny `dlinfo` compatibility object.
 4. The new native compiler seals its own `std-store` on Termux and is installed at `~/.local/share/core-termux-data/blood-native/toolchain/blood`, with `$PREFIX/bin/blood` exporting `BLOOD_NATIVE_TARGET=android-arm64` and `ANDROID_NDK_HOME` to the Termux NDK shim.
 
