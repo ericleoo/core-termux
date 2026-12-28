@@ -138,67 +138,58 @@ _blood_native_patch_hardlink() {
 		log_error "Blood source is missing std/sys/fs.blood"
 		return 1
 	fi
-	if grep -qF 'fs_copy_publish_noreplace' "$fs_file"; then
+	if grep -qF 'core-termux-bionic-publish' "$fs_file"; then
 		return 0
 	fi
+	if ! grep -q '^priv fn fs_copy_publish_host(' "$fs_file"; then
+		log_error "Could not find fs_copy_publish_host in std/sys/fs.blood"
+		log_info "Blood changed its file-publish internals; the Termux patch needs updating"
+		return 1
+	fi
 
+	# Upstream rearranges the FailIfExists publish path between releases
+	# (link+unlink, then renameat2 with a link fallback), so replace the
+	# whole function instead of matching one exact block.
 	cat >"$helper" <<'AWK'
 BEGIN {
-  hp = 0
-  h[++hp] = "/// Publishes `tmp` at `to` without replacing an existing entry. Hard links are the atomic"
-  h[++hp] = "/// POSIX path, but Android/Termux app data denies link(2); fall back to a checked rename."
-  h[++hp] = "priv fn fs_copy_publish_noreplace(tmp: str, to: str) needs { std.os.Libc } fails { std.sys.IoError } {"
-  h[++hp] = "    let linked: bool = try {"
-  h[++hp] = "        std.os.link(tmp, to)?"
-  h[++hp] = "        true"
-  h[++hp] = "    } catch {"
-  h[++hp] = "        std.os.Errno { code } => if code == std.os.EACCES || code == std.os.EPERM || code == std.os.ENOSYS || code == std.os.ENOTSUP {"
-  h[++hp] = "            false"
-  h[++hp] = "        } else {"
-  h[++hp] = "            fail fs_copy_errno(code, to)"
-  h[++hp] = "        },"
-  h[++hp] = "    };"
-  h[++hp] = "    if linked {"
-  h[++hp] = "        try {"
-  h[++hp] = "            std.os.unlink(tmp)?"
-  h[++hp] = "        } catch {"
-  h[++hp] = "            std.os.Errno { code } => fail fs_copy_errno(code, to),"
-  h[++hp] = "        };"
-  h[++hp] = "        return"
-  h[++hp] = "    }"
-  h[++hp] = "    let exists: bool = try {"
-  h[++hp] = "        let _ = std.os.lstat(to)?"
-  h[++hp] = "        true"
-  h[++hp] = "    } catch {"
-  h[++hp] = "        std.os.Errno { code } => if code == std.os.ENOENT { false } else { fail fs_copy_errno(code, to) },"
-  h[++hp] = "    };"
-  h[++hp] = "    if exists { fail std.sys.io(std.sys.IoKind.Exists, to) };"
-  h[++hp] = "    try {"
-  h[++hp] = "        std.os.rename(tmp, to)?"
-  h[++hp] = "    } catch {"
-  h[++hp] = "        std.os.Errno { code } => fail fs_copy_errno(code, to),"
-  h[++hp] = "    }"
-  h[++hp] = "}"
-  h[++hp] = ""
+  np = 0
+  p[++np] = "priv fn fs_copy_publish_host(tmp: str, to: str, overwrite: std.sys.CopyOverwrite) needs { std.os.Libc } fails { std.sys.IoError } {"
+  p[++np] = "    // core-termux-bionic-publish: Android/Termux app data denies link(2)"
+  p[++np] = "    // with EACCES/EPERM, so FailIfExists publishes with a checked rename."
+  p[++np] = "    if overwrite is std.sys.CopyOverwrite.Replace {"
+  p[++np] = "        try {"
+  p[++np] = "            std.os.rename(tmp, to)?"
+  p[++np] = "        } catch {"
+  p[++np] = "            std.os.Errno { code } => fail fs_copy_errno(code, to),"
+  p[++np] = "        }"
+  p[++np] = "        return"
+  p[++np] = "    }"
+  p[++np] = "    let exists: bool = try {"
+  p[++np] = "        let _ = std.os.lstat(to)?"
+  p[++np] = "        true"
+  p[++np] = "    } catch {"
+  p[++np] = "        std.os.Errno { code } => if code == std.os.ENOENT { false } else { fail fs_copy_errno(code, to) },"
+  p[++np] = "    };"
+  p[++np] = "    if exists { fail std.sys.io(std.sys.IoKind.Exists, to) }"
+  p[++np] = "    try {"
+  p[++np] = "        std.os.rename(tmp, to)?"
+  p[++np] = "    } catch {"
+  p[++np] = "        std.os.Errno { code } => fail fs_copy_errno(code, to),"
+  p[++np] = "    }"
+  p[++np] = "}"
 }
-{ lines[NR] = $0 }
-END {
-  n = NR
-  i = 1
-  inserted = 0
-  while (i <= n) {
-    if (!inserted && lines[i] == "priv fn fs_copy_publish_host(tmp: str, to: str, overwrite: std.sys.CopyOverwrite) needs { std.os.Libc } fails { std.sys.IoError } {") {
-      for (j = 1; j <= hp; j++) print h[j]
-      inserted = 1
-    }
-    if (lines[i] == "        try {" && lines[i+1] == "            std.os.link(tmp, to)?;" && lines[i+2] == "            std.os.unlink(tmp)?;" && lines[i+3] == "        } catch {" && lines[i+4] == "            std.os.Errno { code } => fail fs_copy_errno(code, to)," && lines[i+5] == "        }") {
-      print "        fs_copy_publish_noreplace(tmp, to)?;"
-      i += 6
-      continue
-    }
-    print lines[i]
-    i++
+{
+  if (skip) {
+    if ($0 == "}") { skip = 0 }
+    next
   }
+  if (!done && $0 ~ /^priv fn fs_copy_publish_host\(/) {
+    for (i = 1; i <= np; i++) print p[i]
+    skip = 1
+    done = 1
+    next
+  }
+  print
 }
 AWK
 
@@ -208,8 +199,91 @@ AWK
 		return 1
 	fi
 	rm -f "$helper"
-	if ! grep -qF 'fs_copy_publish_noreplace(tmp, to)?;' "$fs_file"; then
+	if ! grep -qF 'core-termux-bionic-publish' "$fs_file" ||
+		[ "$(grep -c '^priv fn fs_copy_publish_host(' "$fs_file")" -ne 1 ]; then
 		log_error "Could not apply the Termux hard-link compatibility patch"
+		return 1
+	fi
+	return 0
+}
+
+_blood_native_patch_private_tmp() {
+	local src="$1"
+	local worker_file="$src/compiler/dev/worker.blood"
+
+	if [ ! -f "$worker_file" ]; then
+		log_error "Blood source is missing compiler/dev/worker.blood"
+		return 1
+	fi
+	if grep -qF 'core-termux-bionic-tmp' "$worker_file"; then
+		return 0
+	fi
+	if ! grep -qF '    "/tmp/$prefix-$uid"' "$worker_file"; then
+		log_error "Could not find private worker dir path in compiler/dev/worker.blood"
+		log_info "Blood changed its private directory internals; the Termux patch needs updating"
+		return 1
+	fi
+
+	# Android does not let app UIDs create entries in /tmp (shell-owned 0771).
+	# Redirect Blood's per-UID private worker dirs (locks, cache, dev sockets)
+	# to Termux's own app-writable temp directory.
+	if ! awk -v tmp="$PREFIX/tmp" '
+		$0 == "    \"/tmp/$prefix-$uid\"" {
+			print "    // core-termux-bionic-tmp: Android apps cannot create directories in /tmp"
+			print "    \"" tmp "/$prefix-$uid\""
+			next
+		}
+		{ print }
+	' "$worker_file" >"$worker_file.tmp" || ! mv "$worker_file.tmp" "$worker_file"; then
+		rm -f "$worker_file.tmp"
+		log_error "Could not apply the Termux private temp directory patch"
+		return 1
+	fi
+	if ! grep -qF 'core-termux-bionic-tmp' "$worker_file" ||
+		! grep -qF "\"$PREFIX/tmp/\$prefix-\$uid\"" "$worker_file"; then
+		log_error "Could not apply the Termux private temp directory patch"
+		return 1
+	fi
+	return 0
+}
+
+_blood_native_patch_link_fallback() {
+	local src="$1"
+	local run_file="$src/compiler/drive/cli/run.blood"
+
+	if [ ! -f "$run_file" ]; then
+		log_error "Blood source is missing compiler/drive/cli/run.blood"
+		return 1
+	fi
+	if grep -qF 'core-termux-bionic-link' "$run_file"; then
+		return 0
+	fi
+	if ! grep -qF 'priv fn run_link_fallback_errno(code: i32) -> bool {' "$run_file"; then
+		log_error "Could not find run_link_fallback_errno in compiler/drive/cli/run.blood"
+		log_info "Blood changed its private binary staging internals; the Termux patch needs updating"
+		return 1
+	fi
+
+	# Android/Termux app data denies link(2) with EACCES, not EPERM/EXDEV.
+	# Treat EACCES like the other unsupported-hard-link errors so run staging
+	# falls back to the private copy path instead of refusing to run.
+	if ! awk '
+		!done && $0 == "    code == std.os.EXDEV" {
+			print "    // core-termux-bionic-link: Android/Termux denies link(2) with EACCES"
+			print "    if code == std.os.EACCES { return true }"
+			print
+			done = 1
+			next
+		}
+		{ print }
+		END { if (!done) exit 1 }
+	' "$run_file" >"$run_file.tmp" || ! mv "$run_file.tmp" "$run_file"; then
+		rm -f "$run_file.tmp"
+		log_error "Could not apply the Termux link fallback patch"
+		return 1
+	fi
+	if ! grep -qF 'core-termux-bionic-link' "$run_file"; then
+		log_error "Could not apply the Termux link fallback patch"
 		return 1
 	fi
 	return 0
@@ -234,6 +308,8 @@ _blood_native_patch_source() {
 		return 1
 	fi
 	_blood_native_patch_hardlink "$src" || return 1
+	_blood_native_patch_private_tmp "$src" || return 1
+	_blood_native_patch_link_fallback "$src" || return 1
 	return 0
 }
 
@@ -341,6 +417,7 @@ _blood_native_write_wrapper() {
 $BLOOD_NATIVE_WRAPPER_MARKER (Android/Termux)
 export BLOOD_NATIVE_TARGET=android-arm64
 export ANDROID_NDK_HOME="$BLOOD_NATIVE_NDK"
+export TMPDIR="$PREFIX/tmp"
 exec "$BLOOD_NATIVE_TOOLCHAIN/blood" "\$@"
 EOF
 	chmod 0755 "$PREFIX/bin/blood"
