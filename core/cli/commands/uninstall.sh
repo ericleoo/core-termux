@@ -294,6 +294,10 @@ _uninstall_specific_tools() {
         uninstall_dsh
         case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
         ;;
+      freecode)
+        uninstall_freecode
+        case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;
