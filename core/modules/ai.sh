@@ -64,7 +64,6 @@ install_ai() {
   list_item "Walkie ${GRAY}(${D_GREEN}walkie${GRAY})"
   list_item "DeepAI Code ${GRAY}(${D_GREEN}deepai-code${GRAY})"
   list_item "DSH ${GRAY}(${D_GREEN}dsh${GRAY})"
-  list_item "Freecode Desktop ${GRAY}(${D_GREEN}freecode${GRAY})"
   echo
 }
 

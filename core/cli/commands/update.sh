@@ -296,10 +296,6 @@ _update_specific_tools() {
         update_dsh
         case $? in 0) ((updated_count++));; 1) ((failed_count++));; esac
         ;;
-      freecode)
-        update_freecode
-        case $? in 0) ((updated_count++));; 1) ((failed_count++));; esac
-        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;

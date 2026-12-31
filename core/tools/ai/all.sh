@@ -47,7 +47,6 @@ AI_TOOLS=(
   "walkie"
   "deepai-code"
   "dsh"
-  "freecode"
 )
 
 source "$(dirname "$BASH_SOURCE")/qwen-code/install.sh"
@@ -92,7 +91,6 @@ source "$(dirname "$BASH_SOURCE")/hugging-face/install.sh"
 source "$(dirname "$BASH_SOURCE")/walkie/install.sh"
 source "$(dirname "$BASH_SOURCE")/deepai-code/install.sh"
 source "$(dirname "$BASH_SOURCE")/dsh/install.sh"
-source "$(dirname "$BASH_SOURCE")/freecode/install.sh"
 
 install_all_ai_tools() {
   local installed_count=0
@@ -266,10 +264,6 @@ install_all_ai_tools() {
       ;;
     dsh)
       loading "Installing DSH" install_dsh
-      case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
-      ;;
-    freecode)
-      loading "Installing Freecode Desktop" install_freecode
       case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
       ;;
     esac
@@ -452,10 +446,6 @@ uninstall_all_ai_tools() {
       uninstall_dsh
       case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
       ;;
-    freecode)
-      uninstall_freecode
-      case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
-      ;;
     esac
   done
 
@@ -590,9 +580,6 @@ update_all_ai_tools() {
       ;;
     dsh)
       update_dsh
-      ;;
-    freecode)
-      update_freecode
       ;;
     esac
   done
@@ -771,10 +758,6 @@ reinstall_all_ai_tools() {
       ;;
     dsh)
       reinstall_dsh
-      case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
-      ;;
-    freecode)
-      reinstall_freecode
       case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
       ;;
     esac

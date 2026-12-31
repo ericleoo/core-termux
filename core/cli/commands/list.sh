@@ -164,7 +164,6 @@ _list_ai() {
   table_row "Walkie" "--walkie" "walkie" "$(_check_cmd "walkie")"
   table_row "DeepAI Code" "--deepai-code" "deepai-code" "$(_check_cmd "deepai-code")"
   table_row "DSH" "--dsh" "dsh" "$(_check_cmd "dsh")"
-  table_row "Freecode Desktop" "--freecode" "freecode" "$(_check_cmd "freecode")"
   table_end
 
   echo

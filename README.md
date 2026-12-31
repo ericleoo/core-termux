@@ -155,7 +155,6 @@ core install ai --opencode --ollama  # Install only OpenCode and Ollama
 | **Walkie** | `--walkie` | P2P communication CLI for AI agents — encrypted serverless mesh so agents and humans can chat |
 | **DeepAI Code** | `--deepai-code` | DeepAI Code CLI — installs the official linux binary from npm with a glibc ELF loader patch and wrapper, so it runs on Termux (`android-arm64`) |
 | **DSH** | `--dsh` | DeepSeek Harness CLI (`@deepseek-ai/dsh`) — installs the official npm package with Termux native-addon patches (koffi statx, spawn.h shim, node headers, sharp wasm) and Termux launchers |
-| **Freecode Desktop** | `--freecode` | Freecode Desktop Electron app — extracts the official x64 .deb, swaps koffi/ripgrep/OpenCode payloads to arm64, runs under arm64 Electron 39 in proot-distro Ubuntu with Termux:X11 display |
 
 ---
 
