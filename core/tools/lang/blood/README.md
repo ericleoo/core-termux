@@ -47,7 +47,7 @@ How the bionic build works:
 1. The proot-distro Ubuntu Blood compiler is used only as a bootstrap seed.
 2. Blood source for the matching release tag is downloaded and three Bionic compatibility fixes are applied: `faccessat` rejects glibc's nonzero `AT_EACCESS` on Android, Android/Termux app data denies `link(2)` so the `FailIfExists` file-copy publish path falls back to a checked rename, and per-UID private worker directories (`blood-locks`, `blood-cache`, dev sockets) are redirected from `/tmp` (shell-owned, not writable by app UIDs) to `$PREFIX/tmp`.
 3. A lightweight NDK-compatible shim is generated around Termux's native `clang`, `ld.lld`, headers and CRT files, and Blood's `blood.drive.main` compiler is cross-built for `android-arm64` with a tiny `dlinfo` compatibility object.
-4. The new native compiler seals its own `std-store` on Termux and is installed at `~/.local/share/core-termux-data/blood-native/toolchain/blood`, with `$PREFIX/bin/blood` exporting `BLOOD_NATIVE_TARGET=android-arm64`, `ANDROID_NDK_HOME` to the Termux NDK shim, and `TMPDIR=$PREFIX/tmp`.
+4. The new native compiler seals its own `std-store` on Termux and is installed at `~/.local/share/core-termux-data/blood-native/toolchain/blood`, together with the release's guide topics at `toolchain/share/guide` so `blood guide <topic>` and `blood guide list` work, with `$PREFIX/bin/blood` exporting `BLOOD_NATIVE_TARGET=android-arm64`, `ANDROID_NDK_HOME` to the Termux NDK shim, and `TMPDIR=$PREFIX/tmp`.
 
 **Bionic requirements:** ~8 GB free RAM, ~3 GB temporary disk, 10-20 minutes for the first build. `BLOOD_NATIVE_JOBS` (default `2`) controls compiler parallelism. The proot seed in `/root/.blood` remains installed as the bootstrap dependency while bionic Blood is installed.
 

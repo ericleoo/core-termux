@@ -411,6 +411,28 @@ _blood_native_build_std_store() {
 	return 0
 }
 
+# Stage the guide topics next to the compiler. A release archive carries them at
+# <root>/share/guide and `blood guide <topic>`, `blood guide list` and `blood guide
+# upgrading` read them from there; without them the installed toolchain answers
+# "no installed guide directory found".
+_blood_native_stage_guide() {
+	local src="$1"
+	local guide="$src/docs/guide"
+	local dest="$BLOOD_NATIVE_TOOLCHAIN/share/guide"
+
+	if [ ! -d "$guide" ]; then
+		log_warn "Blood source has no docs/guide; skipping the installed guide topics"
+		return 0
+	fi
+	rm -rf "$BLOOD_NATIVE_TOOLCHAIN/share"
+	mkdir -p "$BLOOD_NATIVE_TOOLCHAIN/share" || return 1
+	if ! cp -R "$guide" "$dest" &>>"$LOG_FILE"; then
+		log_error "Could not stage Blood's guide topics into $dest (see $LOG_FILE)"
+		return 1
+	fi
+	return 0
+}
+
 _blood_native_write_wrapper() {
 	cat >"$PREFIX/bin/blood" <<EOF
 #!/data/data/com.termux/files/usr/bin/bash
@@ -464,6 +486,7 @@ _blood_native_build_body() {
 
 	rm -rf "$BLOOD_NATIVE_TOOLCHAIN/std-store"
 	_blood_native_build_std_store "$src" "$std_db" "$BLOOD_NATIVE_TOOLCHAIN/std-store" || return 1
+	_blood_native_stage_guide "$src" || return 1
 	_blood_native_write_wrapper || {
 		log_error "Failed to write $PREFIX/bin/blood wrapper"
 		return 1
