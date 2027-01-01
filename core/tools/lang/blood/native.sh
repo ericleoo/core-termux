@@ -411,24 +411,56 @@ _blood_native_build_std_store() {
 	return 0
 }
 
-# Stage the guide topics next to the compiler. A release archive carries them at
-# <root>/share/guide and `blood guide <topic>`, `blood guide list` and `blood guide
-# upgrading` read them from there; without them the installed toolchain answers
-# "no installed guide directory found".
-_blood_native_stage_guide() {
+# Stage the read-only payloads a release archive carries beside the binary:
+# <root>/share/guide (`blood guide <topic>`, `blood guide list`, `blood guide
+# upgrading`), <root>/share/skill (the agent skill) and <root>/share/migrations
+# (`blood rewrite --to` composes its to-*.blood files). Without the guide the
+# toolchain answers "no installed guide directory found"; without the
+# migrations, rewrite answers "no bundled migrations directory found".
+_blood_native_stage_share() {
 	local src="$1"
+	local share="$BLOOD_NATIVE_TOOLCHAIN/share"
 	local guide="$src/docs/guide"
-	local dest="$BLOOD_NATIVE_TOOLCHAIN/share/guide"
+	local skill="$src/skills/blood"
+	local migrations="$src/releases/migrations"
 
-	if [ ! -d "$guide" ]; then
+	rm -rf "$share"
+	mkdir -p "$share" || return 1
+
+	if [ -d "$guide" ]; then
+		if ! cp -R "$guide" "$share/guide" &>>"$LOG_FILE"; then
+			log_error "Could not stage Blood's guide topics into $share/guide (see $LOG_FILE)"
+			return 1
+		fi
+	else
 		log_warn "Blood source has no docs/guide; skipping the installed guide topics"
-		return 0
 	fi
-	rm -rf "$BLOOD_NATIVE_TOOLCHAIN/share"
-	mkdir -p "$BLOOD_NATIVE_TOOLCHAIN/share" || return 1
-	if ! cp -R "$guide" "$dest" &>>"$LOG_FILE"; then
-		log_error "Could not stage Blood's guide topics into $dest (see $LOG_FILE)"
-		return 1
+
+	if [ -d "$skill" ]; then
+		if ! cp -R "$skill" "$share/skill" &>>"$LOG_FILE"; then
+			log_error "Could not stage the Blood agent skill into $share/skill (see $LOG_FILE)"
+			return 1
+		fi
+		# Keep the user-level skill copy in step with the compiler pin so it
+		# does not drift (the skill is not committed to projects).
+		mkdir -p "$HOME/.agents/skills" || return 1
+		rm -rf "$HOME/.agents/skills/blood"
+		if ! cp -R "$skill" "$HOME/.agents/skills/blood" &>>"$LOG_FILE"; then
+			log_warn "Could not refresh the user-level Blood skill in $HOME/.agents/skills/blood"
+		fi
+	else
+		log_warn "Blood source has no skills/blood; skipping the agent skill"
+	fi
+
+	if [ -d "$migrations" ]; then
+		if ! cp -R "$migrations" "$share/migrations" &>>"$LOG_FILE"; then
+			log_error "Could not stage Blood's release migrations into $share/migrations (see $LOG_FILE)"
+			return 1
+		fi
+		# Blood refuses to read group/world-writable migration files.
+		chmod -R go-w "$share/migrations" || return 1
+	else
+		log_warn "Blood source has no releases/migrations; blood rewrite --to will have no bundled migrations"
 	fi
 	return 0
 }
@@ -486,7 +518,7 @@ _blood_native_build_body() {
 
 	rm -rf "$BLOOD_NATIVE_TOOLCHAIN/std-store"
 	_blood_native_build_std_store "$src" "$std_db" "$BLOOD_NATIVE_TOOLCHAIN/std-store" || return 1
-	_blood_native_stage_guide "$src" || return 1
+	_blood_native_stage_share "$src" || return 1
 	_blood_native_write_wrapper || {
 		log_error "Failed to write $PREFIX/bin/blood wrapper"
 		return 1
