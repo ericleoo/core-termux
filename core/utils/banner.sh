@@ -119,6 +119,7 @@ CORE_TIPS=(
 	"Install DeepAI Code: ${D_CYAN}core install ai --deepai-code${NC}"
 	"Install DSH: ${D_CYAN}core install ai --dsh${NC}"
 	"Install CodeBuddy CLI: ${D_CYAN}core install ai --codebuddy${NC}"
+	"Install River Pilot: ${D_CYAN}core install ai --river-pilot${NC}"
 
 	# ── Agent ────────────────────────────────────────────────
 	"Ask your local AI: ${D_CYAN}core agent ask -p \"Explain rsync\"${NC}"

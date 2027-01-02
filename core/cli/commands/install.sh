@@ -299,6 +299,10 @@ _install_specific_tools() {
         install_codebuddy
         case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
         ;;
+      river-pilot)
+        install_river_pilot
+        case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;

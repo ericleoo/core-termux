@@ -165,6 +165,7 @@ _list_ai() {
   table_row "DeepAI Code" "--deepai-code" "deepai-code" "$(_check_cmd "deepai-code")"
   table_row "DSH" "--dsh" "dsh" "$(_check_cmd "dsh")"
   table_row "CodeBuddy CLI" "--codebuddy" "codebuddy" "$(_check_cmd "codebuddy")"
+  table_row "River Pilot" "--river-pilot" "river-pilot" "$(_check_cmd "river-pilot")"
   table_end
 
   echo

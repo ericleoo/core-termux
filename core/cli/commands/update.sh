@@ -300,6 +300,10 @@ _update_specific_tools() {
         update_codebuddy
         case $? in 0) ((updated_count++));; 1) ((failed_count++));; esac
         ;;
+      river-pilot)
+        update_river_pilot
+        case $? in 0) ((updated_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;

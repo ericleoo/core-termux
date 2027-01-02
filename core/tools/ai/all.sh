@@ -48,6 +48,7 @@ AI_TOOLS=(
   "deepai-code"
   "dsh"
   "codebuddy"
+  "river-pilot"
 )
 
 source "$(dirname "$BASH_SOURCE")/qwen-code/install.sh"
@@ -93,6 +94,7 @@ source "$(dirname "$BASH_SOURCE")/walkie/install.sh"
 source "$(dirname "$BASH_SOURCE")/deepai-code/install.sh"
 source "$(dirname "$BASH_SOURCE")/dsh/install.sh"
 source "$(dirname "$BASH_SOURCE")/codebuddy/install.sh"
+source "$(dirname "$BASH_SOURCE")/river-pilot/install.sh"
 
 install_all_ai_tools() {
   local installed_count=0
@@ -270,6 +272,10 @@ install_all_ai_tools() {
       ;;
     codebuddy)
       loading "Installing CodeBuddy CLI" install_codebuddy
+      case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
+      ;;
+    river-pilot)
+      loading "Installing River Pilot" install_river_pilot
       case $? in 0) ((installed_count++));; 1) ((failed_count++));; esac
       ;;
     esac
@@ -456,6 +462,10 @@ uninstall_all_ai_tools() {
       uninstall_codebuddy
       case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
       ;;
+    river-pilot)
+      uninstall_river_pilot
+      case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+      ;;
     esac
   done
 
@@ -593,6 +603,9 @@ update_all_ai_tools() {
       ;;
     codebuddy)
       update_codebuddy
+      ;;
+    river-pilot)
+      update_river_pilot
       ;;
     esac
   done
@@ -775,6 +788,10 @@ reinstall_all_ai_tools() {
       ;;
     codebuddy)
       reinstall_codebuddy
+      case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
+      ;;
+    river-pilot)
+      reinstall_river_pilot
       case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
       ;;
     esac

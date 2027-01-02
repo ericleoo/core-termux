@@ -65,6 +65,7 @@ install_ai() {
   list_item "DeepAI Code ${GRAY}(${D_GREEN}deepai-code${GRAY})"
   list_item "DSH ${GRAY}(${D_GREEN}dsh${GRAY})"
   list_item "CodeBuddy CLI ${GRAY}(${D_GREEN}codebuddy${GRAY})"
+  list_item "River Pilot ${GRAY}(${D_GREEN}river-pilot${GRAY})"
   echo
 }
 
@@ -165,6 +166,7 @@ reinstall_ai() {
   list_item "DeepAI Code"
   list_item "DSH"
   list_item "CodeBuddy CLI"
+  list_item "River Pilot"
   echo
 }
 

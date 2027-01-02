@@ -298,6 +298,10 @@ _uninstall_specific_tools() {
         uninstall_codebuddy
         case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
         ;;
+      river-pilot)
+        uninstall_river_pilot
+        case $? in 0) ((uninstalled_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;
