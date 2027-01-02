@@ -64,6 +64,7 @@ install_ai() {
   list_item "Walkie ${GRAY}(${D_GREEN}walkie${GRAY})"
   list_item "DeepAI Code ${GRAY}(${D_GREEN}deepai-code${GRAY})"
   list_item "DSH ${GRAY}(${D_GREEN}dsh${GRAY})"
+  list_item "CodeBuddy CLI ${GRAY}(${D_GREEN}codebuddy${GRAY})"
   echo
 }
 
@@ -163,6 +164,7 @@ reinstall_ai() {
   list_item "Hugging Face CLI"
   list_item "DeepAI Code"
   list_item "DSH"
+  list_item "CodeBuddy CLI"
   echo
 }
 

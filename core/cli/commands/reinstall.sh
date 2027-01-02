@@ -288,6 +288,10 @@ _reinstall_specific_tools() {
         reinstall_dsh
         case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
         ;;
+      codebuddy)
+        reinstall_codebuddy
+        case $? in 0) ((reinstalled_count++));; 1) ((failed_count++));; esac
+        ;;
       *)
         log_warn "Unknown AI tool: --$tool"
         ;;

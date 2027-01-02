@@ -155,6 +155,7 @@ core install ai --opencode --ollama  # Install only OpenCode and Ollama
 | **Walkie** | `--walkie` | P2P communication CLI for AI agents — encrypted serverless mesh so agents and humans can chat |
 | **DeepAI Code** | `--deepai-code` | DeepAI Code CLI — installs the official linux binary from npm with a glibc ELF loader patch and wrapper, so it runs on Termux (`android-arm64`) |
 | **DSH** | `--dsh` | DeepSeek Harness CLI (`@deepseek-ai/dsh`) — installs the official npm package with Termux native-addon patches (koffi statx, spawn.h shim, node headers, sharp wasm) and Termux launchers |
+| **CodeBuddy CLI** | `--codebuddy` | Tencent CodeBuddy Code CLI (`@tencent-ai/codebuddy-code`) — installs locally with Termux wrappers (`codebuddy`, `cbc`, `codebuddy-lowmem`) that export the WorkBuddy desktop client identity so the current desktop model catalog is served |
 
 ---
 
